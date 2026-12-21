@@ -60,8 +60,14 @@ def main():
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
     args = parser.parse_args()
-    changes = added_duplicates(entries(args.baseline.read_text(encoding="utf-8")),
-                               entries(args.candidate.read_text(encoding="utf-8")))
+    documents = []
+    for role, path in (("baseline", args.baseline), ("candidate", args.candidate)):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as error:
+            parser.error(f"cannot read {role} {path}: {error}")
+        documents.append(entries(text))
+    changes = added_duplicates(*documents)
     from urllib.parse import urlunsplit
     for url, before, after in changes:
         print(f"Duplicate primary URL: {urlunsplit(url)} ({before} → {after} entries)", file=sys.stderr)
